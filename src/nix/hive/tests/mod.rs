@@ -10,6 +10,7 @@ use std::hash::Hash;
 use std::io::Write;
 use std::iter::{FromIterator, Iterator};
 use std::ops::Deref;
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use tempfile::{Builder as TempFileBuilder, NamedTempFile, TempDir};
@@ -95,6 +96,30 @@ impl Deref for TempHive {
     fn deref(&self) -> &Hive {
         &self.hive
     }
+}
+
+#[test]
+fn test_hive_path_from_relative_symlinked_flake() {
+    let flake_dir = TempFileBuilder::new().prefix("flake-").tempdir().unwrap();
+    fs::write(
+        flake_dir.path().join("target.nix"),
+        "{ outputs = { self }: { }; }",
+    )
+    .unwrap();
+    symlink("target.nix", flake_dir.path().join("flake.nix")).unwrap();
+
+    // nix ignores untracked files in the repository
+    // the flake is outside and linked into it
+    let link_dir = TempFileBuilder::new()
+        .prefix("flake-link-")
+        .tempdir_in(".")
+        .unwrap();
+    symlink(flake_dir.path(), link_dir.path().join("flake")).unwrap();
+    let relative = Path::new(link_dir.path().file_name().unwrap()).join("flake/flake.nix");
+
+    let path = block_on(HivePath::from_path(relative, &NixFlags::default()));
+
+    assert!(matches!(path, Ok(HivePath::Flake(_))));
 }
 
 // eval.nix tests
