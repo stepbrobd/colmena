@@ -133,7 +133,8 @@ struct EvalSelectedExpression<'hive> {
 
 impl HivePath {
     pub async fn from_path<P: AsRef<Path>>(path: P, flags: &NixFlags) -> ColmenaResult<Self> {
-        let path = path.as_ref();
+        // nix reads a relative path without a leading dot as a flake id
+        let path = std::path::absolute(path)?;
 
         if let Some(osstr) = path.file_name()
             && osstr == "flake.nix"
