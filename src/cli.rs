@@ -57,6 +57,8 @@ For more details, read the manual at <{}>.
 static CONFIG_HELP: &str = formatcp!(
     r#"If this argument is not specified, Colmena will search upwards from the current working directory for a file named "flake.nix" or "hive.nix". This behavior is disabled if --config/-f is given explicitly.
 
+A directory stands for the "flake.nix", "hive.nix" or "default.nix" in it, in this order.
+
 For a sample configuration, check the manual at <{}>.
 "#,
     MANUAL_URL
@@ -105,7 +107,7 @@ impl std::fmt::Display for ColorWhen {
     max_term_width = 100,
 )]
 struct Opts {
-    /// Path to a Hive expression, a flake.nix, or a Nix Flake URI
+    /// Path to a Hive expression, a flake.nix, a directory with either, or a Nix Flake URI
     #[arg(
         short = 'f',
         long,
