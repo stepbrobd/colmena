@@ -99,6 +99,26 @@ impl Deref for TempHive {
 }
 
 #[test]
+fn test_hive_path_from_dir() {
+    let dir = TempDir::new().unwrap();
+    let from_dir = || block_on(HivePath::from_path(dir.path(), &NixFlags::default()));
+
+    assert!(matches!(
+        from_dir(),
+        Err(ColmenaError::NoHiveInDirectory { .. })
+    ));
+
+    for name in ["default.nix", "hive.nix"] {
+        let file = dir.path().join(name);
+        fs::write(&file, "{ }").unwrap();
+
+        assert!(
+            matches!(from_dir(), Ok(HivePath::Legacy(path)) if path == file.canonicalize().unwrap())
+        );
+    }
+}
+
+#[test]
 fn test_hive_path_from_relative_symlinked_flake() {
     let flake_dir = TempFileBuilder::new().prefix("flake-").tempdir().unwrap();
     fs::write(

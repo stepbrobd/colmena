@@ -18,7 +18,7 @@ use super::{
     Flake, MetaConfig, NixCommand, NixExpression, NixFlags, NodeConfig, NodeFilter, NodeName,
     ProfileDerivation, SerializedNixExpression, StorePath,
 };
-use crate::error::ColmenaResult;
+use crate::error::{ColmenaError, ColmenaResult};
 use crate::job::JobHandle;
 use crate::util::{CommandExecution, CommandExt};
 use assets::Assets;
@@ -134,7 +134,15 @@ struct EvalSelectedExpression<'hive> {
 impl HivePath {
     pub async fn from_path<P: AsRef<Path>>(path: P, flags: &NixFlags) -> ColmenaResult<Self> {
         // nix reads a relative path without a leading dot as a flake id
-        let path = std::path::absolute(path)?;
+        let mut path = std::path::absolute(path)?;
+
+        if path.is_dir() {
+            path = ["flake.nix", "hive.nix", "default.nix"]
+                .map(|name| path.join(name))
+                .into_iter()
+                .find(|path| path.is_file())
+                .ok_or(ColmenaError::NoHiveInDirectory { dir: path })?;
+        }
 
         if let Some(osstr) = path.file_name()
             && osstr == "flake.nix"

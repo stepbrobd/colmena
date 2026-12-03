@@ -77,6 +77,9 @@ pub enum ColmenaError {
     ))]
     NoHiveFound { dir: PathBuf },
 
+    #[snafu(display("Could not find flake.nix, hive.nix or default.nix in {}", dir.display()))]
+    NoHiveInDirectory { dir: PathBuf },
+
     #[snafu(display("Could not read {}: {}", path.display(), error))]
     ExpressionFileError {
         path: PathBuf,
